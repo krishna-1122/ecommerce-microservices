@@ -1,0 +1,10 @@
+.env
+env.sh
+logs/
+start-all.sh
+**/target/
+target/
+*.log
+*.tmp
+*~
+.DS_Store
