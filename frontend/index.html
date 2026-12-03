@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopWave — Java Microservices Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <header class="bg-slate-900 text-white shadow sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="showPage('products')">
+        <span class="bg-indigo-600 px-2.5 py-1 rounded font-bold">SW</span>
+        <span class="text-xl font-bold tracking-tight">ShopWave</span>
+      </div>
+
+      <nav class="flex items-center gap-4 text-sm font-medium">
+        <button onclick="showPage('products')" class="hover:text-indigo-300">All Products</button>
+        <button onclick="showPage('cart')" class="hover:text-indigo-300 flex items-center gap-1">
+          Cart <span id="cart-badge" class="bg-indigo-600 text-xs px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button id="nav-orders" onclick="showPage('orders')" class="hidden hover:text-indigo-300">My Orders</button>
+        <button id="nav-signin" onclick="showPage('signin')" class="hover:text-indigo-300">Sign In</button>
+        <button id="nav-signup" onclick="showPage('signup')" class="bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded">Sign Up</button>
+        <div id="nav-user" class="hidden flex items-center gap-3">
+          <span id="user-greeting" class="text-slate-300"></span>
+          <button onclick="logout()" class="bg-rose-600 hover:bg-rose-500 px-3 py-1 rounded text-xs">Logout</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-lg shadow-lg z-50 text-sm"></div>
+
+  <main class="max-w-7xl mx-auto px-4 py-8 flex-1 w-full">
+
+    <!-- ALL PRODUCTS PAGE -->
+    <section id="page-products">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 class="text-2xl font-bold">All Products</h1>
+          <p class="text-sm text-slate-500">Powered by Product Service + Inventory Service</p>
+        </div>
+        <div class="flex gap-2">
+          <input id="search-input" type="text" placeholder="Search products..." onkeyup="loadProducts()"
+                 class="border rounded-lg px-3 py-2 text-sm bg-white" />
+          <select id="category-filter" onchange="loadProducts()" class="border rounded-lg px-3 py-2 text-sm bg-white">
+            <option value="ALL">All Categories</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Audio">Audio</option>
+            <option value="Accessories">Accessories</option>
+            <option value="Wearables">Wearables</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- SIGN IN PAGE -->
+    <section id="page-signin" class="hidden max-w-md mx-auto bg-white p-8 rounded-xl shadow">
+      <h2 class="text-2xl font-bold mb-1">Sign In</h2>
+      <p class="text-sm text-slate-500 mb-6">Access your cart and place orders</p>
+      <form onsubmit="handleSignIn(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Email</label>
+          <input id="signin-email" type="email" required class="w-full border rounded-lg px-3 py-2" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Password</label>
+          <input id="signin-password" type="password" required class="w-full border rounded-lg px-3 py-2" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg font-medium">Sign In</button>
+      </form>
+      <p class="text-sm text-center mt-4 text-slate-600">
+        Don't have an account? <button onclick="showPage('signup')" class="text-indigo-600 font-medium">Sign Up</button>
+      </p>
+    </section>
+
+    <!-- SIGN UP PAGE -->
+    <section id="page-signup" class="hidden max-w-md mx-auto bg-white p-8 rounded-xl shadow">
+      <h2 class="text-2xl font-bold mb-1">Create Account</h2>
+      <p class="text-sm text-slate-500 mb-6">Register via Auth Service (MySQL)</p>
+      <form onsubmit="handleSignUp(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Full Name</label>
+          <input id="signup-name" type="text" required class="w-full border rounded-lg px-3 py-2" placeholder="Krishna Reddy" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Email</label>
+          <input id="signup-email" type="email" required class="w-full border rounded-lg px-3 py-2" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Password</label>
+          <input id="signup-password" type="password" required class="w-full border rounded-lg px-3 py-2" placeholder="Min 6 characters" />
+        </div>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg font-medium">Create Account</button>
+      </form>
+      <p class="text-sm text-center mt-4 text-slate-600">
+        Already registered? <button onclick="showPage('signin')" class="text-indigo-600 font-medium">Sign In</button>
+      </p>
+    </section>
+
+    <!-- CART & CHECKOUT PAGE -->
+    <section id="page-cart" class="hidden max-w-4xl mx-auto">
+      <h2 class="text-2xl font-bold mb-6">Shopping Cart</h2>
+      <div id="cart-items-container" class="bg-white rounded-xl shadow divide-y"></div>
+
+      <div id="checkout-box" class="hidden mt-6 bg-white p-6 rounded-xl shadow space-y-4">
+        <div class="flex justify-between text-lg font-bold">
+          <span>Total Amount</span>
+          <span id="cart-total">₹0.00</span>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Shipping Address</label>
+          <input id="shipping-address" type="text" class="w-full border rounded-lg px-3 py-2" placeholder="Flat 302, Hitech City, Hyderabad" />
+        </div>
+        <button onclick="initiateCheckout()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-lg font-semibold">
+          Proceed to Payment Gateway
+        </button>
+      </div>
+    </section>
+
+    <!-- PAYMENT GATEWAY MODAL -->
+    <div id="payment-modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex justify-between items-center border-b pb-3">
+          <h3 class="text-lg font-bold">Secure Payment Gateway</h3>
+          <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-medium">SANDBOX MODE</span>
+        </div>
+        <div class="text-sm space-y-1 text-slate-600">
+          <p>Order Number: <strong id="pay-order-num" class="text-slate-900"></strong></p>
+          <p>Gateway Ref: <strong id="pay-gw-id" class="text-slate-900"></strong></p>
+          <p class="text-lg pt-2">Payable: <strong id="pay-amount" class="text-emerald-600"></strong></p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-2">
+          <button onclick="confirmGatewayPayment()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg font-medium">
+            Pay Now (Success)
+          </button>
+          <button onclick="closePaymentModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-lg font-medium">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ORDERS PAGE -->
+    <section id="page-orders" class="hidden max-w-4xl mx-auto">
+      <h2 class="text-2xl font-bold mb-6">My Orders</h2>
+      <div id="orders-list" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <script>
+    const API_BASE = "http://localhost:8080/api";
+    let pendingOrderNumber = null;
+
+    function getAuth() {
+      const raw = localStorage.getItem("shopwave_auth");
+      return raw ? JSON.parse(raw) : null;
+    }
+
+    function setAuth(data) {
+      localStorage.setItem("shopwave_auth", JSON.stringify(data));
+      updateNav();
+    }
+
+    function logout() {
+      localStorage.removeItem("shopwave_auth");
+      updateNav();
+      showPage("products");
+      toast("Signed out");
+    }
+
+    function updateNav() {
+      const auth = getAuth();
+      document.getElementById("nav-signin").classList.toggle("hidden", !!auth);
+      document.getElementById("nav-signup").classList.toggle("hidden", !!auth);
+      document.getElementById("nav-user").classList.toggle("hidden", !auth);
+      document.getElementById("nav-orders").classList.toggle("hidden", !auth);
+      if (auth) {
+        document.getElementById("user-greeting").textContent = `Hi, ${auth.fullName}`;
+        loadCart();
+      } else {
+        document.getElementById("cart-badge").textContent = "0";
+      }
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    function showPage(name) {
+      ["products", "signin", "signup", "cart", "orders"].forEach(p => {
+        document.getElementById(`page-${p}`).classList.add("hidden");
+      });
+      document.getElementById(`page-${name}`).classList.remove("hidden");
+      if (name === "products") loadProducts();
+      if (name === "cart") loadCart();
+      if (name === "orders") loadOrders();
+    }
+
+    async function loadProducts() {
+      const category = document.getElementById("category-filter").value;
+      const search = document.getElementById("search-input").value;
+      const params = new URLSearchParams();
+      if (category && category !== "ALL") params.set("category", category);
+      if (search) params.set("search", search);
+
+      const [prodRes, invRes] = await Promise.all([
+        fetch(`${API_BASE}/products?${params.toString()}`),
+        fetch(`${API_BASE}/inventory`)
+      ]);
+      const products = await prodRes.json();
+      const inventory = invRes.ok ? await invRes.json() : [];
+      const stockMap = Object.fromEntries(inventory.map(i => [i.sku, i.availableQty]));
+
+      const grid = document.getElementById("products-grid");
+      grid.innerHTML = products.map(p => {
+        const stock = stockMap[p.sku] ?? 10;
+        return `
+          <div class="bg-white rounded-xl shadow overflow-hidden flex flex-col">
+            <img src="${p.imageUrl}" alt="${p.name}" class="h-48 w-full object-cover" />
+            <div class="p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between items-center text-xs text-slate-500 mb-1">
+                  <span class="uppercase font-semibold text-indigo-600">${p.category}</span>
+                  <span>In Stock: ${stock}</span>
+                </div>
+                <h3 class="font-bold text-lg">${p.name}</h3>
+                <p class="text-sm text-slate-600 mt-1">${p.description}</p>
+              </div>
+              <div class="mt-4 pt-4 border-t flex items-center justify-between">
+                <span class="text-lg font-bold">₹${Number(p.price).toLocaleString("en-IN")}</span>
+                <button onclick='addToCart(${JSON.stringify(p)})'
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm px-4 py-2 rounded-lg font-medium">
+                  Add to Cart
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function handleSignUp(e) {
+      e.preventDefault();
+      const res = await fetch(`${API_BASE}/auth/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: document.getElementById("signup-name").value,
+          email: document.getElementById("signup-email").value,
+          password: document.getElementById("signup-password").value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return toast(data.error || "Sign up failed");
+      setAuth(data);
+      toast("Account created!");
+      showPage("products");
+    }
+
+    async function handleSignIn(e) {
+      e.preventDefault();
+      const res = await fetch(`${API_BASE}/auth/signin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("signin-email").value,
+          password: document.getElementById("signin-password").value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return toast(data.error || "Invalid credentials");
+      setAuth(data);
+      toast("Signed in!");
+      showPage("products");
+    }
+
+    async function addToCart(product) {
+      const auth = getAuth();
+      if (!auth) {
+        toast("Please sign in first");
+        return showPage("signin");
+      }
+      const res = await fetch(`${API_BASE}/cart/items`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${auth.token}`
+        },
+        body: JSON.stringify({
+          productId: product.id,
+          sku: product.sku,
+          productName: product.name,
+          quantity: 1,
+          unitPrice: product.price
+        })
+      });
+      if (res.ok) {
+        const cart = await res.json();
+        document.getElementById("cart-badge").textContent = cart.items.reduce((s, i) => s + i.quantity, 0);
+        toast(`Added ${product.name} to cart`);
+      }
+    }
+
+    async function loadCart() {
+      const auth = getAuth();
+      const container = document.getElementById("cart-items-container");
+      const checkoutBox = document.getElementById("checkout-box");
+      if (!auth) {
+        container.innerHTML = `<p class="p-6 text-slate-500">Please <button onclick="showPage('signin')" class="text-indigo-600 underline">Sign In</button> to view your cart.</p>`;
+        checkoutBox.classList.add("hidden");
+        return;
+      }
+      const res = await fetch(`${API_BASE}/cart`, {
+        headers: { "Authorization": `Bearer ${auth.token}` }
+      });
+      const cart = await res.json();
+      const items = cart.items || [];
+      document.getElementById("cart-badge").textContent = items.reduce((s, i) => s + i.quantity, 0);
+
+      if (items.length === 0) {
+        container.innerHTML = `<p class="p-6 text-slate-500">Your cart is empty.</p>`;
+        checkoutBox.classList.add("hidden");
+        return;
+      }
+
+      container.innerHTML = items.map(item => `
+        <div class="p-4 flex items-center justify-between">
+          <div>
+            <h4 class="font-semibold">${item.productName}</h4>
+            <p class="text-sm text-slate-500">Qty: ${item.quantity} × ₹${Number(item.unitPrice).toLocaleString("en-IN")}</p>
+          </div>
+          <div class="flex items-center gap-4">
+            <span class="font-bold">₹${(item.quantity * item.unitPrice).toLocaleString("en-IN")}</span>
+            <button onclick="removeFromCart('${item.sku}')" class="text-rose-600 text-sm hover:underline">Remove</button>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("cart-total").textContent = `₹${Number(cart.totalAmount).toLocaleString("en-IN")}`;
+      checkoutBox.classList.remove("hidden");
+    }
+
+    async function removeFromCart(sku) {
+      const auth = getAuth();
+      await fetch(`${API_BASE}/cart/items/${sku}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${auth.token}` }
+      });
+      loadCart();
+    }
+
+    async function initiateCheckout() {
+      const auth = getAuth();
+      const address = document.getElementById("shipping-address").value || "Hyderabad, India";
+      const res = await fetch(`${API_BASE}/orders/checkout`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${auth.token}`
+        },
+        body: JSON.stringify({ shippingAddress: address })
+      });
+      const data = await res.json();
+      if (!res.ok) return toast(data.error || "Checkout failed");
+
+      pendingOrderNumber = data.order.orderNumber;
+      document.getElementById("pay-order-num").textContent = data.order.orderNumber;
+      document.getElementById("pay-gw-id").textContent = data.payment.gatewayOrderId;
+      document.getElementById("pay-amount").textContent = `₹${Number(data.order.totalAmount).toLocaleString("en-IN")}`;
+      document.getElementById("payment-modal").classList.remove("hidden");
+    }
+
+    async function confirmGatewayPayment() {
+      const auth = getAuth();
+      const res = await fetch(`${API_BASE}/payments/verify`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${auth.token}`
+        },
+        body: JSON.stringify({ orderNumber: pendingOrderNumber })
+      });
+      if (res.ok) {
+        closePaymentModal();
+        toast("Payment successful! Order confirmed.");
+        loadCart();
+        showPage("orders");
+      }
+    }
+
+    function closePaymentModal() {
+      document.getElementById("payment-modal").classList.add("hidden");
+    }
+
+    async function loadOrders() {
+      const auth = getAuth();
+      if (!auth) return;
+      const res = await fetch(`${API_BASE}/orders`, {
+        headers: { "Authorization": `Bearer ${auth.token}` }
+      });
+      const orders = await res.json();
+      const list = document.getElementById("orders-list");
+      if (!orders.length) {
+        list.innerHTML = `<p class="bg-white p-6 rounded-xl shadow text-slate-500">No orders yet.</p>`;
+        return;
+      }
+      list.innerHTML = orders.map(o => `
+        <div class="bg-white p-5 rounded-xl shadow">
+          <div class="flex justify-between items-center border-b pb-3 mb-3">
+            <div>
+              <span class="font-bold">${o.orderNumber}</span>
+              <span class="text-xs text-slate-500 ml-2">${o.shippingAddress}</span>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full font-semibold ${o.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${o.status}
+            </span>
+          </div>
+          <div class="text-sm text-slate-600 space-y-1">
+            ${o.items.map(i => `<div>${i.productName} × ${i.quantity} — ₹${Number(i.unitPrice * i.quantity).toLocaleString("en-IN")}</div>`).join("")}
+          </div>
+          <div class="text-right font-bold mt-3">Total: ₹${Number(o.totalAmount).toLocaleString("en-IN")}</div>
+        </div>
+      `).join("");
+    }
+
+    updateNav();
+    loadProducts();
+  </script>
+</body>
+</html>
